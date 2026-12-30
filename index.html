@@ -103,7 +103,9 @@ function interp(r,t){const i=r.findIndex(p=>p.t>=t);if(i<0)return null;if(!i)ret
 function extremos(r,now){const out=[];
  for(let i=3;i<r.length-3;i++){const w=r.slice(i-3,i+4).map(p=>p.main),v=r[i].main;
   const k=v===Math.max(...w)?'Creciente':v===Math.min(...w)?'Bajante':null;
-  if(k&&r[i].t>now&&out.at(-1)?.k!==k)out.push({k,...r[i]})}
+  if(!k||r[i].t<=now)continue;
+  const u=out.at(-1); // dos seguidas del mismo tipo: queda la más extrema
+  if(u?.k!==k)out.push({k,...r[i]});else if(k==='Creciente'?v>u.main:v<u.main)out[out.length-1]={k,...r[i]}}
  return out}
 function draw(){
  const now=Date.now(),{viento}=D,car=lugar==='car',obs=car?D.car:D.obs,last=obs?.at(-1);
