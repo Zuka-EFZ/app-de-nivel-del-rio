@@ -51,6 +51,7 @@ a{color:var(--water)}
 <section><h2 id="ahora">Ahora</h2><div class="big" id="lvl">–</div><p class="trend" id="trend">Cargando…</p><p class="sub" id="when"></p><p class="status" id="status"></p><p id="sf"></p></section>
 <p id="dif" class="warn"></p>
 <div class="dias"><section id="hoy"></section><section id="man"></section></div>
+<section id="tiempo" hidden><h2>Tiempo</h2><div class="dias" id="tdias"></div></section>
 <section><h2>Altura del río (m)</h2><p class="sub" id="bias"></p><div class="chart" id="c1"></div>
 <div class="key"><span><i></i>Medido</span><span><i class="d"></i>Pronóstico</span><span><i class="b"></i>Margen probable</span></div></section>
 <section><h2>Viento (km/h)</h2><p class="sub" id="wnow"></p><div class="chart" id="c2"></div>
@@ -91,18 +92,21 @@ const SRC={
  prono:async()=>{const a=await get(`${INA}/sim/calibrados/432/corridas/last?estacion_id=52&var_id=2&includeProno=true&timestart=${day(Date.now()-24*H)}&timeend=${day(Date.now()+144*H)}&format=json`);
   const m={};for(const s of a.series)for(const p of s.pronosticos){const t=+new Date(p.timestart);(m[t]??={t})[p.qualifier]=+p.valor}
   const r=Object.values(m).filter(p=>p.main!=null).sort((x,y)=>x.t-y.t);if(!r.length)throw Error('vacío');return{run:+new Date(a.forecast_date),r}},
- viento:async()=>{const h=(await get('https://api.open-meteo.com/v1/forecast?latitude=-34.42&longitude=-58.55&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&past_days=1&forecast_days=6&timeformat=unixtime')).hourly;
+ viento:async()=>{ // el tiempo cambia despacio: se consulta como mucho cada 30 minutos
+  if(D.viento&&D.clima&&Date.now()-D.vt<H/2)return D.viento;
+  const a=await get('https://api.open-meteo.com/v1/forecast?latitude=-34.42&longitude=-58.55&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration,precipitation_probability_max&past_days=1&forecast_days=6&timeformat=unixtime&timezone=America%2FArgentina%2FBuenos_Aires'),h=a.hourly,d=a.daily;
+  D.clima=d.time.map((t,i)=>({t:t*1e3+12*H,c:d.weather_code[i],max:d.temperature_2m_max[i],min:d.temperature_2m_min[i],sol:d.sunshine_duration[i],ll:d.precipitation_probability_max[i]}));D.vt=Date.now();
   return h.time.map((t,i)=>({t:t*1e3,v:h.wind_speed_10m[i],d:h.wind_direction_10m[i],g:h.wind_gusts_10m[i]})).filter(x=>x.v!=null)}
 };
-const NOM={obs:'la altura en San Fernando',car:'la altura en el arroyo Carapachay',prono:'el pronóstico del río',viento:'el viento'};
+const NOM={obs:'la altura en San Fernando',car:'la altura en el arroyo Carapachay',prono:'el pronóstico del río',viento:'el viento y el tiempo'};
 let D={};try{D=JSON.parse(localStorage.rio||'{}')}catch{}
 let busy=false;
 async function load(){
  if(busy)return;busy=true;$('re').disabled=true;$('re').textContent='Actualizando…';
- const fail=[];
- await Promise.all(Object.keys(SRC).map(async k=>{try{D[k]=await SRC[k]()}catch{fail.push(k)}}));
+ const fail=[];let lim=false;
+ await Promise.all(Object.keys(SRC).map(async k=>{try{D[k]=await SRC[k]()}catch(e){fail.push(k);if(k==='viento'&&e.message==='429')lim=true}}));
  try{localStorage.rio=JSON.stringify(D)}catch{}
- $('msg').textContent=fail.length?`No se pudo actualizar ${fail.map(k=>NOM[k]).join(', ')}.${fail.some(k=>D[k])?' Se muestra lo último guardado.':' Revisá la conexión.'}`:'';
+ $('msg').textContent=fail.length?`No se pudo actualizar ${fail.map(k=>NOM[k]).join(', ')}.${fail.some(k=>D[k])?' Se muestra lo último guardado.':lim&&fail.length===1?' El servicio llegó a su límite de consultas por hoy.':' Revisá la conexión.'}`:'';
  busy=false;$('re').disabled=false;$('re').textContent='Actualizar';draw();
 }
 function interp(r,t){const i=r.findIndex(p=>p.t>=t);if(i<0)return null;if(!i)return r[0].t===t?r[0].main:null;const a=r[i-1],b=r[i];return a.main+(b.main-a.main)*(t-a.t)/(b.t-a.t)}
@@ -122,7 +126,7 @@ function draw(){
  $('lug').textContent=car?'Sensor de referencia: arroyo Carapachay':'Río Luján, puerto de San Fernando';
  $('nota').textContent=car?'Vista Caraguatá: lecturas del arroyo Carapachay expresadas en la escala de San Fernando, y pronóstico propio de esta app calculado a partir del pronóstico del INA para San Fernando. No es un pronóstico oficial.':'En los arroyos la creciente llega más tarde y con otra altura.';
  $('ahora').textContent=car?'Ahora en Zona Caraguatá':'Ahora en San Fernando';$('sf').textContent='';
- dias(prono?.r,now,cls);$('dif').textContent='';
+ dias(prono?.r,now,cls);tiempo(now);$('dif').textContent='';
  const us=D.obs?.at(-1),pv=us&&D.prono&&now-us.t<3*H?interp(D.prono.r,us.t):null;
  if(pv!=null&&Math.abs(us.v-pv)>=.25)$('dif').textContent=us.v>pv?`⚠ En San Fernando el río viene ${Math.round((us.v-pv)*100)} cm más alto de lo previsto. El máximo puede ser mayor o llegar antes.`:`En San Fernando el río viene ${Math.round((pv-us.v)*100)} cm más bajo de lo previsto.`;
  if(car&&D.prono){const q=D.prono.r.filter(p=>p.t>now&&p.t<now+48*H);if(q.length){const m=q.reduce((a,b)=>b.main>a.main?b:a);
@@ -170,6 +174,11 @@ function draw(){
    t=>{const q=near(w,t,H);return q?[`Del ${rumbo(q.d)}`,`${Math.round(q.v)} km/h`,`Ráfagas ${Math.round(q.g??q.v)}`]:[]});
  }
 }
+const cielo=c=>c===0?'☀️ Soleado':c===1?'🌤️ Mayormente soleado':c===2?'⛅ Parcialmente nublado':c===3?'☁️ Nublado':c<50?'🌫️ Niebla':c<60?'🌦️ Llovizna':c<70?'🌧️ Lluvia':c<80?'🌨️ Nieve':c<85?'🌧️ Chaparrones':c<90?'🌨️ Nieve':'⛈️ Tormenta';
+function tiempo(now){
+ const clave=t=>f(t,{day:'numeric',month:'numeric'}),C=[['Hoy',now],['Mañana',now+24*H]].map(([k,t])=>[k,(D.clima||[]).find(c=>clave(c.t)===clave(t))]);
+ $('tiempo').hidden=!C.some(c=>c[1]&&c[1].max!=null);
+ $('tdias').innerHTML=C.map(([k,c])=>`<div><p class="sub">${k}</p>`+(c&&c.max!=null?`<p>${cielo(c.c)}</p><p class="max">${Math.round(c.max)}° <small>máx</small></p><p>${Math.round(c.min)}° mín</p>${c.sol!=null?`<p class="sub">Horas de sol: ${Math.round(c.sol/3600)}</p>`:''}${c.ll!=null?`<p class="sub">Lluvia: ${c.ll} %</p>`:''}`:'<p>Sin datos</p>')+'</div>').join('')}
 function dias(r,now,cls){
  const clave=t=>f(t,{day:'numeric',month:'numeric'});
  [['hoy','Hoy',now],['man','Mañana',now+24*H]].forEach(([id,nom,d])=>{
