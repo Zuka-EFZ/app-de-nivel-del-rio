@@ -50,7 +50,7 @@ a{color:var(--water)}
 <body>
 <main>
 <header><div><h1>Río en el Delta</h1><p class="sub" id="lug"></p></div><button id="re">Actualizar</button></header>
-<div class="tabs"><button data-l="car">Caraguatá y Arias</button><button data-l="luj">Luján y Circunvalación</button><button data-l="sf">San Fernando</button></div>
+<div class="tabs"><button data-l="car">Zona Caraguatá y Arias</button><button data-l="luj">Zona Luján y Circunvalación</button><button data-l="sf">Zona San Fernando</button></div>
 <p id="msg" role="status"></p>
 <section><h2 id="ahora">Ahora</h2><div class="big" id="lvl">–</div><p class="trend" id="trend">Cargando…</p><p class="sub" id="when"></p><p id="agua"></p><p class="status" id="status"></p><p id="sf"></p></section>
 <p id="dif" class="warn"></p>
@@ -135,8 +135,8 @@ function draw(){
  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lugar));$('mia').hidden=!isla;
  $('lug').textContent=car?'Sensor de referencia: arroyo Carapachay':luj?'Sensor de referencia: San Fernando, río Luján':'Río Luján, puerto de San Fernando';
  $('nota').textContent=car?'Vista Caraguatá y Arias: lecturas del arroyo Carapachay expresadas en la escala de San Fernando, y pronóstico propio de esta app calculado a partir del pronóstico del INA para San Fernando. No es un pronóstico oficial.':luj?'Vista Luján y Circunvalación: lecturas y pronóstico del INA para San Fernando, corridos 30 minutos según la comparación con las lecturas diarias de Tigre. Es una estimación, no un pronóstico oficial.':'En los arroyos la creciente llega más tarde y con otra altura.';
- $('ahora').textContent=car?'Ahora en Caraguatá y Arias':luj?'Ahora en Luján y Circunvalación':'Ahora en San Fernando';$('sf').textContent='';
- $('agua').innerHTML=isla&&D.agua&&now-D.agua.t<12*H?`Agua: unos <b>${Math.round(D.agua.v)}°</b> <span class="sub">estimado para el Río de la Plata, a la salida del Delta</span>`:'';
+ $('ahora').textContent=car?'Ahora en Zona Caraguatá y Arias':luj?'Ahora en Zona Luján y Circunvalación':'Ahora en Zona San Fernando';$('sf').textContent='';
+ $('agua').innerHTML=D.agua&&now-D.agua.t<12*H?`Agua: unos <b>${Math.round(D.agua.v)}°</b> <span class="sub">estimado para el Río de la Plata, a la salida del Delta</span>`:'';
  dias(prono?.r,now,cls);tiempo(now);horas(now);$('dif').textContent='';
  const us=D.obs?.at(-1),pv=us&&D.prono&&now-us.t<3*H?interp(D.prono.r,us.t):null;
  if(pv!=null&&Math.abs(us.v-pv)>=.25)$('dif').textContent=us.v>pv?`⚠ En San Fernando el río viene ${Math.round((us.v-pv)*100)} cm más alto de lo previsto. El máximo puede ser mayor o llegar antes.`:`En San Fernando el río viene ${Math.round((pv-us.v)*100)} cm más bajo de lo previsto.`;
