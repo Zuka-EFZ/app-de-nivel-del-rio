@@ -27,7 +27,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}
 li{display:grid;grid-template-columns:5.6rem 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
 li:first-child{border:0}li b{font-variant-numeric:tabular-nums}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
-label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input{font:inherit;width:5.5rem;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.aj{display:flex;gap:8px;margin:8px 0}.aj input{flex:1;min-width:0;text-align:center}.aj button{white-space:nowrap}input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #autor{text-align:center;font-size:.95rem}
 .dias{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dias>*{min-width:0}
 .max{font-size:2.3rem;line-height:1.15;font-weight:650;letter-spacing:-.02em}.max small{font-size:1.1rem;font-weight:500}
@@ -56,7 +56,7 @@ a{color:var(--water)}
 <section><h2>Viento (km/h)</h2><p class="sub" id="wnow"></p><div class="chart" id="c2"></div>
 <div class="key"><span><i></i>Viento</span><span><i class="g"></i>Ráfagas</span><span><i class="s"></i>Del este al sur: empuja agua hacia el Delta</span></div></section>
 <section><details><summary>Próximas crecientes y bajantes</summary><p class="sub">Hora aproximada y margen probable</p><ul id="ext"></ul></details></section>
-<section id="mia"><details><summary>Avisarme según mi terreno</summary><label for="marca">Mi terreno se inunda a <input id="marca" type="number" inputmode="decimal" step="0.05" min="0" max="6" placeholder="2.40"> m</label><p class="sub" style="margin-top:8px">Para saberlo, abrí la app cuando el agua llegue al borde de tu terreno y anotá la altura que marca en Zona Caraguatá. Se guarda solo en este dispositivo.</p></details></section>
+<section id="mia"><details><summary>Avisarme según mi terreno</summary><label for="marca">Mi terreno se inunda a (metros)</label><div class="aj"><button type="button" data-d="-5" aria-label="Bajar 5 centímetros">− 5 cm</button><input id="marca" type="text" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="Ej: 2,40"><button type="button" data-d="5" aria-label="Subir 5 centímetros">+ 5 cm</button></div><p id="ok" role="status"></p><p class="sub" style="margin-top:8px">Para saberlo, abrí la app cuando el agua llegue al borde de tu terreno y anotá la altura que marca en Zona Caraguatá. Se guarda solo en este dispositivo.</p></details></section>
 <p class="sub">Altura y pronóstico: <a href="https://alerta.ina.gob.ar/a5/secciones?seriesId=52">INA, Alerta Hidrológico</a>. Viento: <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="nota"></span> App no oficial: para navegar o ante una crecida, consultá los <a href="https://www.hidro.gob.ar/oceanografia/pronostico.asp">avisos de Hidrografía Naval</a> y Defensa Civil (103).</p>
 <p id="autor">Creada por <b>Zuka</b>, con ayuda de Claude</p>
 </main>
@@ -143,7 +143,8 @@ function draw(){
   :mx.main>=ALERTA?['status warn',`⚠ Pronóstico sobre ${NIV}: ${n(mx.main)} m, ${at}${hi>=EVAC?`. Podría superar el de evacuación (${n(EVAC,1)} m)`:''}`]
   :hi>=ALERTA?['status warn',`⚠ Podría llegar a ${NIV} (${n(ALERTA)} m) en 48 horas. Lo más probable: ${n(mx.main)} m`]
   :lo.main<=BAJA?['status warn',`⚠ Bajante marcada prevista: ${n(lo.main)} m, ${dia(lo.t)} cerca de las ${hm(lo.t)}`]
-  :car&&!marca?['status','']:['status good','✓ Sin alerta prevista en las próximas 48 horas'];
+  :car&&!marca?['status','']:car?['status',`Lo previsto para 48 horas queda por debajo de tu marca (${n(marca)} m). Es una estimación.`]
+  :['status good','✓ Sin alerta prevista en las próximas 48 horas'];
   if(last&&now-last.t<3*H&&last.v>=ALERTA){st.className='status crit';st.textContent=`⚠ El río está ahora sobre ${last.v>=EVAC?'el nivel de evacuación':NIV}`}
   $('ext').innerHTML=extremos(prono.r,now).slice(0,6).map(e=>`<li><span>${e.k}</span><span class="sub">${dia(e.t)}, ${hm(e.t)}</span><span><b class="${cls(e.main)}">${n(e.main)} m</b> <span class="sub">${n(e.p05??e.main,1)} a ${n(e.p95??e.main,1)}</span></span></li>`).join('');
   const m=last&&interp(prono.r,last.t),run=`Pronóstico del ${dia(prono.run)}, ${hm(prono.run)}.`;
@@ -194,7 +195,16 @@ function chart(el,x0,x1,y0,y1,step,now,body,tip){
  el.onpointerleave=()=>{T.style.display='none';L.setAttribute('visibility','hidden')};
 }
 document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lugar=b.dataset.l;try{localStorage.lugar=lugar}catch{}draw()});
-if(marca)$('marca').value=marca;$('marca').oninput=e=>{marca=parseFloat(e.target.value)||null;try{marca?localStorage.marca=marca:localStorage.removeItem('marca')}catch{}draw()};
+// Acepta 2,45, 2.45 o 245 (centímetros). Devuelve null si está vacío y NaN si no se entiende.
+function leer(x){x=x.trim().replace(',','.');if(!x)return null;if(!/^\d*\.?\d*$/.test(x))return NaN;let v=parseFloat(x);if(v>=50)v/=100;return v>0&&v<=6?v:NaN}
+function fijar(v){
+ $('ok').className=v!==v?'warn':'sub';
+ $('ok').textContent=v===null?'Sin altura cargada.':v!==v?'Escribí una altura entre 0 y 6 metros, por ejemplo 2,45.':`Guardado: ${n(v)} m`;
+ if(v!==v)return;marca=v;try{v?localStorage.marca=v:localStorage.removeItem('marca')}catch{}draw()}
+if(marca)$('marca').value=n(marca);$('ok').className='sub';$('ok').textContent=marca?`Guardado: ${n(marca)} m`:'Sin altura cargada.';
+$('marca').oninput=e=>fijar(leer(e.target.value));
+$('marca').onblur=()=>{if(marca)$('marca').value=n(marca)};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const v=Math.min(6,Math.max(.05,Math.round(((marca??2.4)*100)+ +b.dataset.d)/100));$('marca').value=n(v);fijar(v)});
 $('re').onclick=load;addEventListener('resize',draw);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 setInterval(()=>{if(!document.hidden)load()},6e5);
