@@ -22,13 +22,17 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 .trend{font-size:1.1rem;font-weight:600;margin:4px 0 8px}
 .status{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-weight:600}
 .warn{color:var(--warn)}.crit{color:var(--crit)}.good{color:var(--good)}
-#msg{color:var(--warn);font-size:.9rem;font-weight:600}#msg:empty{display:none}
+#msg{color:var(--warn);font-size:.9rem;font-weight:600}#msg:empty,#dif:empty{display:none}#dif{font-weight:600}
 ul{list-style:none;margin:8px 0 0;padding:0}
 li{display:grid;grid-template-columns:5.6rem 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
 li:first-child{border:0}li b{font-variant-numeric:tabular-nums}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input{font:inherit;width:5.5rem;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #autor{text-align:center;font-size:.95rem}
+.dias{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dias>*{min-width:0}
+.max{font-size:2.3rem;line-height:1.15;font-weight:650;letter-spacing:-.02em}.max small{font-size:1.1rem;font-weight:500}
+.dias .min{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.status:empty{display:none}summary{cursor:pointer;font-weight:600;padding:4px 0}details[open] summary{margin-bottom:8px}
 #sf{margin-top:8px;font-size:.92rem}#sf:empty{display:none}
 .chart{position:relative;margin-top:10px;touch-action:pan-y}svg{display:block;width:100%;overflow:visible}
 svg text{fill:var(--ink2);font-size:12px}
@@ -44,13 +48,15 @@ a{color:var(--water)}
 <header><div><h1>Río en el Delta</h1><p class="sub" id="lug"></p></div><button id="re">Actualizar</button></header>
 <div class="tabs"><button data-l="car">Zona Caraguatá</button><button data-l="sf">San Fernando</button></div>
 <p id="msg" role="status"></p>
-<section><div class="big" id="lvl">–</div><p class="trend" id="trend">Cargando…</p><p class="sub" id="when"></p><p class="status" id="status"></p><p id="sf"></p></section>
-<section id="mia"><label for="marca">Mi terreno se inunda a <input id="marca" type="number" inputmode="decimal" step="0.05" min="0" max="6" placeholder="2.40"> m</label><p class="sub" style="margin-top:8px">Para saberlo, abrí la app cuando el agua llegue al borde de tu terreno y anotá la altura que marca. Se guarda solo en este dispositivo.</p></section>
-<section><h2>Próximas crecientes y bajantes</h2><p class="sub">Hora aproximada y margen probable</p><ul id="ext"></ul></section>
+<section><h2 id="ahora">Ahora</h2><div class="big" id="lvl">–</div><p class="trend" id="trend">Cargando…</p><p class="sub" id="when"></p><p class="status" id="status"></p><p id="sf"></p></section>
+<p id="dif" class="warn"></p>
+<div class="dias"><section id="hoy"></section><section id="man"></section></div>
 <section><h2>Altura del río (m)</h2><p class="sub" id="bias"></p><div class="chart" id="c1"></div>
 <div class="key"><span><i></i>Medido</span><span><i class="d"></i>Pronóstico</span><span><i class="b"></i>Margen probable</span></div></section>
 <section><h2>Viento (km/h)</h2><p class="sub" id="wnow"></p><div class="chart" id="c2"></div>
 <div class="key"><span><i></i>Viento</span><span><i class="g"></i>Ráfagas</span><span><i class="s"></i>Del este al sur: empuja agua hacia el Delta</span></div></section>
+<section><details><summary>Próximas crecientes y bajantes</summary><p class="sub">Hora aproximada y margen probable</p><ul id="ext"></ul></details></section>
+<section id="mia"><details><summary>Avisarme según mi terreno</summary><label for="marca">Mi terreno se inunda a <input id="marca" type="number" inputmode="decimal" step="0.05" min="0" max="6" placeholder="2.40"> m</label><p class="sub" style="margin-top:8px">Para saberlo, abrí la app cuando el agua llegue al borde de tu terreno y anotá la altura que marca en Zona Caraguatá. Se guarda solo en este dispositivo.</p></details></section>
 <p class="sub">Altura y pronóstico: <a href="https://alerta.ina.gob.ar/a5/secciones?seriesId=52">INA, Alerta Hidrológico</a>. Viento: <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="nota"></span> App no oficial: para navegar o ante una crecida, consultá los <a href="https://www.hidro.gob.ar/oceanografia/pronostico.asp">avisos de Hidrografía Naval</a> y Defensa Civil (103).</p>
 <p id="autor">Creada por <b>Zuka</b>, con ayuda de Claude</p>
 </main>
@@ -115,9 +121,12 @@ function draw(){
  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lugar));$('mia').hidden=!car;
  $('lug').textContent=car?'Sensor de referencia: arroyo Carapachay':'Río Luján, puerto de San Fernando';
  $('nota').textContent=car?'Vista Caraguatá: lecturas del arroyo Carapachay expresadas en la escala de San Fernando, y pronóstico propio de esta app calculado a partir del pronóstico del INA para San Fernando. No es un pronóstico oficial.':'En los arroyos la creciente llega más tarde y con otra altura.';
- $('sf').textContent='';
+ $('ahora').textContent=car?'Ahora en Zona Caraguatá':'Ahora en San Fernando';$('sf').textContent='';
+ dias(prono?.r,now,cls);$('dif').textContent='';
+ const us=D.obs?.at(-1),pv=us&&D.prono&&now-us.t<3*H?interp(D.prono.r,us.t):null;
+ if(pv!=null&&Math.abs(us.v-pv)>=.25)$('dif').textContent=us.v>pv?`⚠ En San Fernando el río viene ${Math.round((us.v-pv)*100)} cm más alto de lo previsto. El máximo puede ser mayor o llegar antes.`:`En San Fernando el río viene ${Math.round((pv-us.v)*100)} cm más bajo de lo previsto.`;
  if(car&&D.prono){const q=D.prono.r.filter(p=>p.t>now&&p.t<now+48*H);if(q.length){const m=q.reduce((a,b)=>b.main>a.main?b:a);
-  $('sf').className=m.main>=3?'warn':'sub';$('sf').textContent=`${m.main>=3?'⚠ ':''}Máximo previsto en San Fernando: ${n(m.main)} m, ${dia(m.t)} ${hm(m.t)}${m.main>=3.5?' (sobre evacuación)':m.main>=3?' (sobre alerta)':''}.${m.main>VISTO?' Supera las crecidas con que se calculó esta vista: el valor de tu zona es menos seguro.':''}`}}
+  $('sf').className=m.main>=3?'warn':'sub';$('sf').textContent=`${m.main>=3?'⚠ ':''}En San Fernando se esperan ${n(m.main)} m, ${dia(m.t)} ${hm(m.t)}${m.main>=3.5?' (sobre evacuación)':m.main>=3?' (sobre alerta)':''}.${m.main>VISTO?' Es una crecida poco común: lo previsto para tu zona es menos seguro.':''}`}}
  if(last){
   const age=(now-last.t)/6e4,ref=obs.filter(o=>o.t<=last.t-45*6e4&&o.t>=last.t-120*6e4).at(-1);
   $('lvl').innerHTML=`${n(last.v)} <small>m</small>`;$('lvl').className='big '+cls(last.v);
@@ -134,7 +143,7 @@ function draw(){
   :mx.main>=ALERTA?['status warn',`⚠ Pronóstico sobre ${NIV}: ${n(mx.main)} m, ${at}${hi>=EVAC?`. Podría superar el de evacuación (${n(EVAC,1)} m)`:''}`]
   :hi>=ALERTA?['status warn',`⚠ Podría llegar a ${NIV} (${n(ALERTA)} m) en 48 horas. Lo más probable: ${n(mx.main)} m`]
   :lo.main<=BAJA?['status warn',`⚠ Bajante marcada prevista: ${n(lo.main)} m, ${dia(lo.t)} cerca de las ${hm(lo.t)}`]
-  :car?['status',`Máximo previsto en tu zona: ${n(mx.main)} m (${n(mx.p05,1)} a ${n(mx.p95,1)}), ${at}`]:['status good','✓ Sin alerta prevista en las próximas 48 horas'];
+  :car&&!marca?['status','']:['status good','✓ Sin alerta prevista en las próximas 48 horas'];
   if(last&&now-last.t<3*H&&last.v>=ALERTA){st.className='status crit';st.textContent=`⚠ El río está ahora sobre ${last.v>=EVAC?'el nivel de evacuación':NIV}`}
   $('ext').innerHTML=extremos(prono.r,now).slice(0,6).map(e=>`<li><span>${e.k}</span><span class="sub">${dia(e.t)}, ${hm(e.t)}</span><span><b class="${cls(e.main)}">${n(e.main)} m</b> <span class="sub">${n(e.p05??e.main,1)} a ${n(e.p95??e.main,1)}</span></span></li>`).join('');
   const m=last&&interp(prono.r,last.t),run=`Pronóstico del ${dia(prono.run)}, ${hm(prono.run)}.`;
@@ -159,6 +168,16 @@ function draw(){
    return h+s.line(w.map(q=>({t:q.t,g:q.g??q.v})),'g','stroke-dasharray="1 4" stroke-linecap="round"','var(--ink2)')+s.line(w,'v','')},
    t=>{const q=near(w,t,H);return q?[`Del ${rumbo(q.d)}`,`${Math.round(q.v)} km/h`,`Ráfagas ${Math.round(q.g??q.v)}`]:[]});
  }
+}
+function dias(r,now,cls){
+ const clave=t=>f(t,{day:'numeric',month:'numeric'});
+ [['hoy','Hoy',now],['man','Mañana',now+24*H]].forEach(([id,nom,d])=>{
+  const a=(r||[]).filter(p=>p.t>=now&&clave(p.t)===clave(d)),tit=`<h2>${nom}</h2><p class="sub">${dia(d)}${id==='hoy'?', hasta medianoche':''}</p>`;
+  if(!a.length){$(id).innerHTML=tit+'<p>Sin pronóstico</p>';return}
+  const M=a.reduce((x,y)=>y.main>x.main?y:x),m=extremos(r,now).find(e=>e.k==='Bajante'&&clave(e.t)===clave(d)),sig=r.find(p=>p.t>a.at(-1).t);
+  const sube=M===a.at(-1)&&sig?.main>M.main;
+  $(id).innerHTML=tit+`<p style="margin-top:8px">Máximo</p><p class="max ${cls(M.main)}">${n(M.main)} <small>m</small></p><p>${sube?'a medianoche, y sigue subiendo':`cerca de las ${hm(M.t)}`}</p><p class="sub">Puede ir de ${n(M.p05??M.main,1)} a ${n(M.p95??M.main,1)} m</p>`
+   +(m?`<p class="min">Mínimo ${n(m.main)} m <span class="sub">${hm(m.t)}</span></p>`:'')})
 }
 function near(a,t,m){let b=null;for(const p of a||[])if(Math.abs(p.t-t)<=m&&(!b||Math.abs(p.t-t)<Math.abs(b.t-t)))b=p;return b}
 function chart(el,x0,x1,y0,y1,step,now,body,tip){
