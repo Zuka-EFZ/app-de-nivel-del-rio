@@ -33,6 +33,7 @@ li:first-child{border:0}li b{font-variant-numeric:tabular-nums}
 .hs+.key i,.key .q{height:12px;width:12px;border:0;border-radius:3px}
 .fila{display:flex;justify-content:space-between;align-items:center;gap:12px}.fila .big{white-space:nowrap;flex:none}@media(max-width:380px){.fila .big{font-size:3.4rem}}#clima{text-align:right;line-height:1.3}#clima:empty{display:none}#clima b{display:block;font-size:1.9rem;font-weight:650;line-height:1.1}#clima span{font-size:.875rem;color:var(--ink2)}
 #agua{margin-top:8px}#agua:empty{display:none}
+#comp{width:100%;background:#0b7a3b;color:#fff;border-color:#0b7a3b;font-size:1.05rem;font-weight:600;padding:14px}#cm{margin-top:8px}#cm:empty{display:none}
 #autor{text-align:center;font-size:.95rem}
 .dias{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dias>*{min-width:0}
 .max{font-size:2.3rem;line-height:1.15;font-weight:650;letter-spacing:-.02em}.max small{font-size:1.1rem;font-weight:500}
@@ -63,6 +64,7 @@ a{color:var(--water)}
 <div class="key"><span><i></i>Viento</span><span><i class="g"></i>Ráfagas</span><span><i class="s"></i>Del este al sur: empuja agua hacia el Delta</span></div></section>
 <section><details><summary>Próximas crecientes y bajantes</summary><p class="sub">Hora aproximada y margen probable</p><ul id="ext"></ul></details></section>
 <section id="mia"><details><summary>Avisarme según mi terreno</summary><label for="marca">Mi terreno se inunda a (metros)</label><div class="aj"><button type="button" data-d="-5" aria-label="Bajar 5 centímetros">− 5 cm</button><input id="marca" type="text" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="Ej: 2,40"><button type="button" data-d="5" aria-label="Subir 5 centímetros">+ 5 cm</button></div><p id="ok" role="status"></p><p class="sub" style="margin-top:8px">Para saberlo, abrí la app cuando el agua llegue al borde de tu terreno y anotá la altura que marca en esta zona. Cada zona tiene su propia marca. Se guarda solo en este dispositivo.</p></details></section>
+<div><button id="comp" type="button">Compartir por WhatsApp</button><p id="cm" class="sub" role="status"></p></div>
 <p class="sub">Altura y pronóstico: <a href="https://alerta.ina.gob.ar/a5/secciones?seriesId=52">INA, Alerta Hidrológico</a>. Viento, tiempo y temperatura del agua: <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="nota"></span> App no oficial: para navegar o ante una crecida, consultá los <a href="https://www.hidro.gob.ar/oceanografia/pronostico.asp">avisos de Hidrografía Naval</a> y Defensa Civil (103).</p>
 <p id="autor">Creada por <b>Zuka</b>, con ayuda de Claude</p>
 </main>
@@ -243,6 +245,42 @@ verMarca();
 $('marca').oninput=e=>fijar(leer(e.target.value));
 $('marca').onblur=()=>{if(marca)$('marca').value=n(marca)};
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const v=Math.min(6,Math.max(.05,Math.round(((marca??2.4)*100)+ +b.dataset.d)/100));$('marca').value=n(v);fijar(v)});
+// Imagen con el resumen de la zona elegida, para mandar por WhatsApp
+const LINK='https://zuka-efz.github.io/app-de-nivel-del-rio/';
+function imagen(){
+ const W=1080,P=64,c=document.createElement('canvas'),x=c.getContext('2d'),tx=id=>$(id).textContent.trim();
+ const F=(t,w=400)=>`${w} ${t}px system-ui,-apple-system,Roboto,sans-serif`;
+ const partir=(t,f,an)=>{x.font=f;const L=[];let l='';for(const p of t.split(/\s+/)){const q=l?l+' '+p:p;if(l&&x.measureText(q).width>an){L.push(l);l=p}else l=q}if(l)L.push(l);return L};
+ const pintar=ver=>{let y=P;
+  const T=(t,tam,{w=400,col='#14211f',X=P,an=W-2*P,al='left',sep=1.3}={})=>{for(const l of partir(t,F(tam,w),an)){y+=tam*sep;if(ver){x.font=F(tam,w);x.fillStyle=col;x.textAlign=al;x.fillText(l,X,y-tam*.25)}}};
+  T(tx('ahora').replace(/^Ahora en /,''),52,{w:700});y+=16;
+  const y0=y;T(tx('lvl'),150,{w:700,sep:1.1});T(tx('trend'),44,{w:600});T(tx('when'),34,{col:'#52625f'});const y1=y;
+  if($('clima').textContent){y=y0+10;const b=$('clima').querySelector('b').textContent,e=[...$('clima').childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();T(b,84,{w:700,X:W-P,al:'right',an:380});T(e,38,{X:W-P,al:'right',an:380})}
+  y=Math.max(y,y1)+34;
+  // la marca del terreno es personal: no va en la imagen
+  const av=['status','sf','dif'].map(tx).filter(t=>t.startsWith('⚠')&&!t.includes('tu terreno')).map(t=>t.replace('tu zona','esta zona'));
+  if(av.length){const a=y;y+=22;const dentro=()=>{for(const t of av){T(t,38,{w:600,col:'#8a3b00',X:P+28,an:W-2*P-56});y+=10}};
+   if(ver){ver=false;const g=y;dentro();const alto=y+16-a;y=g;ver=true;x.fillStyle='#ffe9cf';x.fillRect(P,a,W-2*P,alto)}dentro();y+=50}
+  const col=(id,n,X)=>{const q=[...$(id).querySelectorAll('p')].map(p=>p.textContent.trim()),an=(W-2*P)/2-30;T(n+' '+(q[0]||'').replace(', hasta medianoche',''),38,{w:700,X,an});if(q.length<4){T(q[1]||'',36,{X,an});return}T('Máximo '+q[2],56,{w:700,X,an});T(q[3],36,{X,an});T(q[4],34,{col:'#52625f',X,an})};
+  const a=y;col('hoy','Hoy',P);const b=y;y=a;col('man','Mañana',W/2+30);y=Math.max(y,b)+44;
+  T('Imagen creada el '+f(Date.now(),{weekday:'long',day:'numeric',month:'long'})+' a las '+hm(Date.now())+'. Los datos cambian: mirá los actuales en la app.',34,{w:600});
+  T(LINK.replace('https://',''),34,{col:'#1b5fb0'});y+=14;
+  T('Datos: INA y Open-Meteo. App no oficial'+(lugar==='sf'?'.':'; los valores de esta zona son estimados.')+' Emergencias: Prefectura 106, Defensa Civil 103.',30,{col:'#52625f'});
+  T('Río en el Delta, creada por Zuka',30,{col:'#52625f'});return y+P};
+ c.width=W;c.height=Math.ceil(pintar(false));x.fillStyle='#fff';x.fillRect(0,0,W,c.height);pintar(true);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('imagen')),'image/png'))}
+$('comp').onclick=async()=>{
+ const m=$('cm');m.textContent='';
+ if(!/\d/.test($('lvl').textContent)){m.textContent='Todavía no hay datos para compartir.';return}
+ const txt=`${$('ahora').textContent}: ${$('lvl').textContent.trim()}. ${$('when').textContent.replace(/\.?$/,'.')} ${LINK}`;
+ $('comp').disabled=true;
+ try{
+  const b=await imagen(),a=new File([b],'rio-delta.png',{type:'image/png'});
+  if(navigator.canShare?.({files:[a]})){try{await navigator.share({files:[a],text:txt})}catch(e){if(e.name!=='AbortError')throw e}}
+  else{const u=URL.createObjectURL(b),d=document.createElement('a');d.href=u;d.download='rio-delta.png';d.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+   m.textContent='Este navegador no comparte imágenes directamente. La imagen se descargó: adjuntala en ';const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent(txt);w.target='_blank';w.rel='noopener';w.textContent='WhatsApp';m.append(w,'.')}
+ }catch{m.textContent='No se pudo compartir la imagen. Probá de nuevo.'}
+ $('comp').disabled=false};
 $('re').onclick=load;addEventListener('resize',draw);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 setInterval(()=>{if(!document.hidden)load()},6e5);
