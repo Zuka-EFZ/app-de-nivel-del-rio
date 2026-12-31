@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Repunte</title>
-<link rel="canonical" href="https://repunte.github.io/">
+<link rel="canonical" href="https://repunte.ar/">
 <style>
 body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px;background:#f3f6f5;color:#14211f;font:17px/1.5 system-ui,sans-serif}
 h1{font-size:1.5rem;margin:0 0 8px}p{margin:0 0 20px}a{display:inline-block;padding:14px 22px;border-radius:8px;background:#0b7a3b;color:#fff;font-weight:600;text-decoration:none}
@@ -12,10 +12,10 @@ h1{font-size:1.5rem;margin:0 0 8px}p{margin:0 0 20px}a{display:inline-block;padd
 </style>
 </head>
 <body>
-<main><h1>Ahora la app se llama Repunte</h1><p>Te llevamos a la nueva dirección. Guardala para la próxima.</p><a id="ir" href="https://repunte.github.io/">Ir a Repunte</a></main>
+<main><h1>Ahora la app se llama Repunte</h1><p>Te llevamos a la nueva dirección. Guardala para la próxima.</p><a id="ir" href="https://repunte.ar/">Ir a Repunte</a></main>
 <script>
 // Lleva la zona y la marca del terreno guardadas en este dispositivo. Van después del #, así que no se envían a ningún servidor.
-let u='https://repunte.github.io/';
+let u='https://repunte.ar/';
 try{const t={};for(const k of['lugar','marca','marca_luj','uso_d','uso_s','uso_m'])if(localStorage[k]!=null)t[k]=localStorage[k];if(Object.keys(t).length)u+='#t='+encodeURIComponent(JSON.stringify(t))}catch{}
 document.getElementById('ir').href=u;setTimeout(()=>location.replace(u),1800);
 </script>
