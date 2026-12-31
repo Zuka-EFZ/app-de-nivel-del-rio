@@ -29,7 +29,7 @@ li:first-child{border:0}li b{font-variant-numeric:tabular-nums}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tabs button{padding:10px 4px;font-size:.85rem;line-height:1.25}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .aj{display:flex;gap:8px;margin:8px 0}.aj input{flex:1;min-width:0;text-align:center}.aj button{white-space:nowrap}input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .hs{margin-top:16px}.hs h3{font-size:.95rem;margin:0 0 6px}.tira,.cel{display:grid}.tira{grid-template-columns:repeat(24,1fr);height:16px;border-radius:5px;overflow:hidden}.cel{grid-template-columns:repeat(8,1fr);text-align:center;font-size:.8rem}.cel b{display:block;font-size:1.25rem;font-weight:400}.cel span{color:var(--ink2)}
-.sol{background:#f5b82e}.par{background:#f3d98f}.nub{background:#9aa5a8}.llu{background:#2f7fd1}.noc{background:#34456b}.ya{opacity:.35}
+.sol{background:#f5b82e}.par{background:#f3d98f}.nub{background:#9aa5a8}.llu{background:#2f7fd1}.noc{background:#34456b}
 .hs+.key i,.key .q{height:12px;width:12px;border:0;border-radius:3px}
 .fila{display:flex;justify-content:space-between;align-items:center;gap:12px}.fila .big{white-space:nowrap;flex:none}@media(max-width:380px){.fila .big{font-size:3.4rem}}#clima{text-align:right;line-height:1.3}#clima:empty{display:none}#clima b{display:block;font-size:1.9rem;font-weight:650;line-height:1.1}#clima span{font-size:.875rem;color:var(--ink2)}
 #agua{margin-top:8px}#agua:empty{display:none}
@@ -204,12 +204,11 @@ function horas(now){
  const clave=t=>f(t,{day:'numeric',month:'numeric'}),hora=t=>+f(t,{hour:'2-digit'});
  const h=[['Hoy',now],['Mañana',now+24*H]].map(([k,d])=>{
   const a=(D.viento||[]).filter(q=>q.c!=null&&clave(q.t)===clave(d));if(a.length<24)return'';
-  const ya=q=>q.t+H<=now?' ya':'';
   const cel=[0,3,6,9,12,15,18,21].map(i=>{const b=a.slice(i,i+3),m=b[1],q=b.reduce((x,y)=>y.c>x.c?y:x),w=q.c>=45?q:m; // si en el tramo hay niebla o lluvia, se muestra
    const ic=w.c<=1&&!m.dd?'🌙':w.c===2&&!m.dd?'☁️':cielo(w.c).split(' ')[0];
-   return`<div class="${ya(b[2])}"><b>${ic}</b>${Math.round(m.T)}°<br><span>${String(i).padStart(2,'0')} h</span></div>`}).join('');
+   return`<div><b>${ic}</b>${Math.round(m.T)}°<br><span>${String(i).padStart(2,'0')} h</span></div>`}).join('');
   const txt=[0,3,6,9,12,15,18,21].map(i=>`${i} h ${texto(a[i+1])}`).join(', ');
-  return`<div class="hs"><h3>${k}, hora por hora</h3><div class="tira" role="img" aria-label="${k}: ${txt}">${a.slice(0,24).map(q=>`<i class="${estado(q)}${ya(q)}" title="${hora(q.t)} h: ${texto(q)}"></i>`).join('')}</div><div class="cel">${cel}</div></div>`}).join('');
+  return`<div class="hs"><h3>${k}, hora por hora</h3><div class="tira" role="img" aria-label="${k}: ${txt}">${a.slice(0,24).map(q=>`<i class="${estado(q)}" title="${hora(q.t)} h: ${texto(q)}"></i>`).join('')}</div><div class="cel">${cel}</div></div>`}).join('');
  $('horas').innerHTML=h&&h+'<div class="key">'+[['sol','Sol'],['par','Sol y nubes'],['nub','Nublado'],['llu','Lluvia'],['noc','Noche despejada']].map(([c,t])=>`<span><i class="q ${c}"></i>${t}</span>`).join('')+'</div>'}
 function dias(r,now,cls){
  const clave=t=>f(t,{day:'numeric',month:'numeric'});
