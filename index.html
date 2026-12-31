@@ -47,6 +47,7 @@ svg text{fill:var(--ink2);font-size:12px}
 .key i{display:inline-block;width:20px;margin-right:6px;vertical-align:middle;border-top:2px solid var(--water)}
 .key .d{border-top-style:dashed}.key .b{height:10px;border:0;background:var(--water);opacity:.2}.key .s{height:10px;border:0;background:var(--se)}.key .g{border-top-color:var(--ink2);border-top-style:dotted}
 a{color:var(--water)}
+#sug{text-align:center}.wa{display:inline-block;margin-top:12px;padding:12px 20px;border-radius:8px;background:var(--ink);color:var(--card);font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
@@ -66,6 +67,7 @@ a{color:var(--water)}
 <section id="mia"><details><summary>Avisarme según mi terreno</summary><label for="marca">Mi terreno se inunda a (metros)</label><div class="aj"><button type="button" data-d="-5" aria-label="Bajar 5 centímetros">− 5 cm</button><input id="marca" type="text" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="Ej: 2,40"><button type="button" data-d="5" aria-label="Subir 5 centímetros">+ 5 cm</button></div><p id="ok" role="status"></p><p class="sub" style="margin-top:8px">Para saberlo, abrí la app cuando el agua llegue al borde de tu terreno y anotá la altura que marca en esta zona. Cada zona tiene su propia marca. Se guarda solo en este dispositivo.</p></details></section>
 <div><button id="comp" type="button">Compartir por WhatsApp</button><p id="cm" class="sub" role="status"></p></div>
 <p class="sub">Altura y pronóstico: <a href="https://alerta.ina.gob.ar/a5/secciones?seriesId=52">INA, Alerta Hidrológico</a>. Viento, tiempo y temperatura del agua: <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="nota"></span> App no oficial: para navegar o ante una crecida, consultá los <a href="https://www.hidro.gob.ar/oceanografia/pronostico.asp">avisos de Hidrografía Naval</a> y Defensa Civil (103).</p>
+<section id="sug"><h2>Tus ideas mejoran esta app</h2><p class="sub">Gracias por ayudar a que la información sea cada día más útil.</p><a class="wa" href="https://wa.me/5491121855359?text=Hola%20Zuka%2C%20tengo%20una%20sugerencia%20para%20la%20app%20R%C3%ADo%20en%20el%20Delta%3A%20" target="_blank" rel="noopener">Enviar sugerencia</a></section>
 <p id="autor">Creada por <b>Zuka</b>, con ayuda de Claude</p>
 </main>
 <script>
